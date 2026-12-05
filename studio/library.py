@@ -8,7 +8,7 @@ import subprocess
 import threading
 
 from .common import write,yaml_file,digest,now
-from .kernel import NS,core_text,Kernel,ALLOWED_AXIOMS
+from .kernel import NS,configured_prelude,Kernel,ALLOWED_AXIOMS
 
 _LOCK=threading.Lock()
 
@@ -42,12 +42,14 @@ def lookup(kernel, statement, name_hint=""):
 
 def export_library(store):
     from .engine import closure
+    namespace, prelude = configured_prelude()
     with _LOCK, store.conn() as db:
         db.execute("BEGIN IMMEDIATE")
         items=[json.loads(r[0]) for r in db.execute("SELECT body FROM knowledge ORDER BY rowid")]
         ordered=closure([x["name"] for x in items],items)
-        dest=store.root/"CryptoLib"/"CryptoLib.lean"
-        write(dest,"import Mathlib\n\n"+core_text()+"\n\nnamespace "+NS+"\n\n"+
+        dest = store.root / namespace / (namespace + ".lean") if namespace else store.root / "Lean库" / "PSF.lean"
+        header = "import Mathlib\n\n" + (prelude + "\n\n" if prelude else "")
+        write(dest,header+"namespace "+NS+"\n\n"+
               "\n\n".join(x["declaration"] for x in ordered)+"\n\nend "+NS+"\n")
         return dest
 
@@ -55,10 +57,12 @@ def export_library(store):
 def verify_library(store):
     kernel=Kernel()
     path=export_library(store)
-    core_names=["CryptoLib."+s for s in ("weight_false","weight_true","sign_sq","walshSum_zero")]
     source=path.read_text(encoding="utf-8")
-    learned=source.split("namespace "+NS+"\n",1)[1]
-    names=core_names+[NS+"."+n for n in re.findall(r"^theorem ([A-Za-z][A-Za-z0-9_]*) :",learned,flags=re.M)]
+    prelude, learned = source.split("namespace " + NS + "\n", 1)
+    namespace, _ = configured_prelude()
+    declarations = r"^(?:theorem|lemma) ([A-Za-z][A-Za-z0-9_']*)(?=\s|:)"
+    names = [namespace + "." + name for name in re.findall(declarations, prelude, re.M)] if namespace else []
+    names += [NS + "." + name for name in re.findall(declarations, learned, re.M)]
     src=path.with_name("库复核.lean")
     write(src,source+"\n"+"\n".join("#print axioms "+n for n in names)+"\n")
     code,log=kernel.execute(src)

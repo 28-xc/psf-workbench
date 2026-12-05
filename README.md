@@ -20,6 +20,8 @@ try { lake exe cache get } finally { Pop-Location }
 
 运行数据默认保存在 `%LOCALAPPDATA%\PSF\data`。可在启动前通过 `PSF_DATA` 指定其他目录。Codex 使用运行者本机的登录配置，可选用 `PSF_CODEX` 指定 CLI 路径，或用 `PSF_CODEX_HOME` 指定独立的 Codex 配置目录。
 
+需要复验使用自定义 Lean 库的历史课题时，可把 `PSF_LEAN_PRELUDE` 指向仓库外受信任的 Lean 文件。文件应使用一个顶级命名空间，供依赖其中声明的课题加载。
+
 ## 研究与复核
 
 ```powershell

@@ -2,7 +2,7 @@ from .common import digest,load_record
 from .literature import references,cited_papers
 from .crew import Duty
 from .prompts import ENCODING, ENCODE_PROMPT, SCOPE, SCOPE_PROMPT
-from .kernel import core_text
+from .kernel import configured_prelude
 
 
 def cited(store,pid,question,notes):
@@ -33,8 +33,10 @@ def formalize(store,pid,request):
         store.save(pid,scope_key,scope)
     answer={**scope,"statement":""}
     if scope["status"]=="ready" and supplied is None:
+        namespace, prelude = configured_prelude()
+        context = {namespace: prelude} if namespace else {}
         encoding=request("formalize",Duty.FORMALIZE,ENCODE_PROMPT,
-                         {**inputs,"scope":scope,"CryptoLib":core_text()},ENCODING,instance="目标形式化")
+                         {**context, **inputs,"scope":scope},ENCODING,instance="目标形式化")
         answer["statement"]=encoding.answer["statement"]
     store.save(pid,"formal_draft",answer)
     store.save(pid,"draft_input",input_id)

@@ -298,7 +298,8 @@ def ask(folder, key, duty, instance, prompt, schema, notify, *, workshop=None, s
         extra = []
         if workshop is not None:
             spec = attempt_dir/"Lean工作台.yaml"
-            yaml_file(spec, workshop)
+            prelude_path = os.environ.get("PSF_LEAN_PRELUDE")
+            yaml_file(spec, {**workshop, "prelude_path": prelude_path} if prelude_path else workshop)
             server = Path(__file__).with_name("lean_tools.py")
             server_args = ["-I", "-B", str(server), str(spec)]
             extra = ["-c", "mcp_servers.psf_lean.command="+json.dumps(sys.executable,ensure_ascii=False),

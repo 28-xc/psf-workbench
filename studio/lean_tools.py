@@ -1,6 +1,7 @@
 """Local stdio MCP tools for a Sailor working on one fixed theorem."""
 import itertools
 import json
+import os
 from pathlib import Path
 import re
 import shutil
@@ -44,6 +45,8 @@ TOOLS = [
 class Workshop:
     def __init__(self, spec_path):
         self.spec = load_record(spec_path)
+        if self.spec.get("prelude_path"):
+            os.environ["PSF_LEAN_PRELUDE"] = self.spec["prelude_path"]
         entries = self.spec["context"]
         projects = DATA/"课题"
         if (entries and spec_path.resolve().is_relative_to(projects)

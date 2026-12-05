@@ -18,12 +18,20 @@ BAD = re.compile(r"\b(?:sorryAx|implementedBy|unsafeCast|ofReduceBool|extern|eva
 NAME = re.compile(r"[A-Za-z][A-Za-z0-9_]*\Z")
 
 
-def core_text():
-    return (PSF/"CryptoLib"/"Core.lean").read_text(encoding="utf-8").removeprefix("import Mathlib").strip()
+def configured_prelude():
+    path = os.environ.get("PSF_LEAN_PRELUDE")
+    if not path:
+        return "", ""
+    source = Path(path).read_text(encoding="utf-8-sig").removeprefix("import Mathlib").strip()
+    namespace = re.search(r"^namespace ([A-Za-z][A-Za-z0-9_]*)[ \t]*$", source, re.M)
+    if namespace is None:
+        raise ValueError("PSF_LEAN_PRELUDE must declare a top-level Lean namespace.")
+    return namespace[1], source
 
 
 def library_prelude(text):
-    return (core_text()+"\n\n") if "CryptoLib." in text else ""
+    namespace, source = configured_prelude()
+    return source + "\n\n" if namespace and namespace + "." in text else ""
 
 
 def fragment(text, proof=False):
