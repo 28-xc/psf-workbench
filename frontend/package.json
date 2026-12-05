@@ -1,0 +1,1 @@
+{"private":true,"scripts":{"build":"node build.cjs"},"dependencies":{"react":"18.3.1","react-dom":"18.3.1","katex":"0.16.22"},"devDependencies":{"esbuild":"0.25.12"}}
